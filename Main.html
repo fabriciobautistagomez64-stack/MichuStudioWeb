@@ -14,7 +14,6 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.48.0/dist/tabler-icons.min.css">
 <link rel="stylesheet" href="/Style.css?v=5">
 <style id="forum-compose-layout-fix">
-  /* El formulario actual ya no usa la columna de avatar del diseño anterior. */
   #forumCompose {
     grid-template-columns: minmax(0, 1fr) !important;
   }
@@ -39,8 +38,6 @@
   html { scroll-behavior: auto !important; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 
-  /* Desactivar únicamente los movimientos decorativos al pasar el cursor.
-     No usar *:hover: algunos componentes fijos dependen de transform para centrarse. */
   .button:not(:disabled):hover,
   .feature-card:hover,
   .palette-swatch:hover,
@@ -50,7 +47,6 @@
     filter: none !important;
   }
 
-  /* La barra tiene seis accesos y debe conservar su centrado incluso al tocarla. */
   .bottom-quicknav {
     grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
     left: 50% !important;
@@ -284,7 +280,8 @@ async function viewProfile(id){
     const region=user.hideRegion?'':(user.region||'');
     const onlineVisible=!user.hideOnline;
     const online=onlineVisible?`<span class="pill">${user.online?'En línea':'Desconectado'}</span>`:'';
-    const avatarNode=avatar?`<img class="public-profile-avatar" src="${esc(avatar)}" alt="Foto de ${name}" onerror="this.outerHTML='<span class=\"public-profile-avatar avatar-fallback\">${esc((user.username||'M').slice(0,1).toUpperCase())}</span>'">`:`<span class="public-profile-avatar avatar-fallback">${esc((user.username||'M').slice(0,1).toUpperCase())}</span>`;
+    const initial=esc((user.username||'M').slice(0,1).toUpperCase());
+    const avatarNode=avatar?`<img class="public-profile-avatar" src="${esc(avatar)}" alt="Foto de ${name}" data-fallback="${initial}" data-fallback-class="public-profile-avatar avatar-fallback">`:`<span class="public-profile-avatar avatar-fallback">${initial}</span>`;
     $('dialogContent').innerHTML=`<article class="public-profile"><div class="public-profile-banner">${banner?`<img src="${esc(banner)}" alt="Banner de ${name}" onerror="this.remove()">`:''}</div><div class="public-profile-heading">${avatarNode}<div class="public-profile-name"><span class="pill">${esc(user.role||'Miembro')}</span> ${online}<h2>${name}</h2><p>${esc(user.statusText||'')}</p></div><button class="button button-secondary" data-action="message-user" data-id="${esc(user.id||id)}">Mensaje ↗</button></div><div class="public-profile-body"><h3>Sobre mí</h3><p>${esc(user.description||'Todavía no hay una descripción. Este perfil guarda sus secretos. :P')}</p><div class="public-profile-stats"><div><small>Miembro desde</small><b>${user.memberSince?esc(new Date(user.memberSince).toLocaleDateString()):'—'}</b></div><div><small>Tiempo jugado</small><b>${user.hoursPlayed!==undefined?esc(user.hoursPlayed+' h'):'—'}</b></div><div><small>Región</small><b>${esc(region||'No visible')}</b></div></div></div></article>`;
     $('messageDialog').showModal();
   }catch(error){showToast(error.message)}
@@ -294,7 +291,6 @@ function gameImage(game, useApkIcon=true){
   if(!game)return'';
   const raw=String(game.image||game.cover||game.thumbnail||'').split(/[?#]/,1)[0].replace(/\\/g,'/').split('/').pop().toLowerCase();
   const slug=String(game.id||game.name||game.title||'').toLowerCase().replace(/[^a-z0-9]+/g,'');
-  // El SVG está en Photos/, no en Photos/imágenes. Se usa solo en la ficha del APK.
   if(slug==='michiverse'&&useApkIcon&&raw==='michiverse.png')return'/Photos/Michiverse.png';
   if(!Array.isArray(michiverseImages))return'';
   const usable=michiverseImages.filter(image=>!/^michiverse\.png$/i.test(String(image.name||'')));
@@ -315,7 +311,7 @@ async function loadGames(){await loadMichiverseImages();const host=$('gamesList'
 function forumDate(value){const date=new Date(value);return Number.isNaN(date.getTime())?'Hace un rato':date.toLocaleString('es',{dateStyle:'medium',timeStyle:'short'})}
 function forumMediaUrl(image){if(image&&image.id)return '/forum/api/media/'+encodeURIComponent(image.id);const raw=String(image?.url||'');return raw.startsWith('/api/')?'/forum'+raw:''}
 async function forumUser(id){const key=String(id||'');if(!key)return null;if(forumUserCache.has(key))return forumUserCache.get(key);try{const data=await api('/users/'+encodeURIComponent(key));const user=data.user||data;forumUserCache.set(key,user);return user}catch{return null}}
-function forumAvatar(user){if(!user)return '<span class="social-avatar-fallback">?</span>';const url=avatarUrl(user);const initial=esc((user.username||'M').trim().slice(0,1).toUpperCase());return url?`<img src="${esc(url)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=\\"social-avatar-fallback\\">${initial}</span>'">`:`<span class="social-avatar-fallback">${initial}</span>`}
+function forumAvatar(user){if(!user)return '<span class="social-avatar-fallback">?</span>';const url=avatarUrl(user);const initial=esc((user.username||'M').trim().slice(0,1).toUpperCase());return url?`<img src="${esc(url)}" alt="" loading="lazy" data-fallback="${initial}" data-fallback-class="social-avatar-fallback">`:`<span class="social-avatar-fallback">${initial}</span>`}
 function renderForumPoll(post){const poll=post.poll;if(!poll||!Array.isArray(poll.options)||!poll.options.length)return '';const total=poll.options.reduce((sum,option)=>sum+(Number(option.votes)||0),0);const options=poll.options.map(option=>{const votes=Number(option.votes)||0;const percent=total?Math.round(votes*100/total):0;const selected=String(poll.my_option_id||'')===String(option.id);return `<button class="social-poll-option ${selected?'selected':''}" type="button" data-action="forum-vote" data-post="${esc(post.id)}" data-option="${esc(option.id)}"><span>${esc(option.text)}</span><span>${votes}</span><i class="poll-bar" style="width:${percent}%"></i></button>`}).join('');return `<section class="social-post-poll"><strong>${esc(poll.question)}</strong>${options}<small class="social-poll-total">${total} votos · puedes cambiar tu voto</small></section>`}
 function renderForumPost(post,author){const images=Array.isArray(post.images)?post.images:[];const media=images.map(image=>{const url=forumMediaUrl(image);return url?`<a href="${esc(url)}" target="_blank" rel="noopener"><img src="${esc(url)}" alt="Imagen del post" loading="lazy"></a>`:''}).join('');const content=post.content?`<div class="social-post-content">${esc(post.content)}</div>`:'';const liked=!!post.liked_by_me;const category=esc(post.category_name||'Comunidad');const username=esc(author?.username||('Cuenta '+String(post.author_id||'').slice(0,7)));const avatar=forumAvatar(author);const authorId=esc(post.author_id||'');return `<article class="social-post" data-post-id="${esc(post.id)}"><header class="social-post-header"><button class="post-avatar-button" type="button" data-action="post-profile" data-id="${authorId}" aria-label="Ver perfil de ${username}">${avatar}</button><div class="post-user-meta"><button type="button" data-action="post-profile" data-id="${authorId}">${username}</button><small>${esc(forumDate(post.created_at))}</small></div><span class="post-category">${category}</span></header>${content}${media?`<div class="social-post-media count-${Math.min(images.length,4)}">${media}</div>`:''}${renderForumPoll(post)}<div class="social-post-actions"><button type="button" data-action="forum-like" data-post="${esc(post.id)}" data-liked="${String(liked)}" class="${liked?'active':''}"><i class="ti ${liked?'ti-heart-filled':'ti-heart'}"></i><span>${Number(post.like_count)||0}</span></button><button type="button" data-action="toggle-comments" data-post="${esc(post.id)}"><i class="ti ti-message-circle"></i><span>${Number(post.comment_count)||0} comentarios</span></button><button type="button" data-action="forum-report" data-post="${esc(post.id)}"><i class="ti ti-flag"></i><span>Denunciar</span></button></div><div class="social-post-caption">${esc(post.status==='pending_review'?'En revisión por moderación':'Publicado en '+(post.category_name||'Comunidad'))}</div><div class="social-comments" id="comments-${esc(post.id)}"><div class="social-comments-list"></div><form class="comment-form" data-post="${esc(post.id)}"><textarea maxlength="2000" rows="2" aria-label="Comentario" required></textarea><button type="submit">Enviar ↗</button></form></div></article>`}
 function renderForumCategories(){const select=$('forumCategory');const filter=$('forumFilter');if(select){const previous=select.value;select.innerHTML=forumCategories.map(item=>`<option value="${esc(item.id)}">${esc(item.name)}</option>`).join('')||'<option value="">Sin categorías</option>';if(forumCategories.some(item=>String(item.id)===previous))select.value=previous}if(filter){const previous=activeForumCategory;filter.innerHTML='<option value="">Todas las categorías</option>'+forumCategories.map(item=>`<option value="${esc(item.slug)}">${esc(item.name)}</option>`).join('');filter.value=previous}}
@@ -384,8 +380,8 @@ document.addEventListener('submit',async event=>{const form=event.target.closest
 if(token){try{const data=await api('/auth/me');if(data.user)saveUser(data.user)}catch{token='';currentUser=null;localStorage.removeItem(STORAGE_TOKEN);localStorage.removeItem(STORAGE_USER);localStorage.removeItem('michustudio_session_saved_at');renderAccountState()}}
 loadGames();loadForum();
 }
+document.addEventListener('error',event=>{const img=event.target;if(!img||img.tagName!=='IMG'||!img.dataset.fallback)return;const span=document.createElement('span');span.className=img.dataset.fallbackClass||'avatar-fallback';span.textContent=img.dataset.fallback;img.replaceWith(span)},true);
 document.addEventListener('DOMContentLoaded',bootstrap);
 </script>
 </body>
 </html>
-
